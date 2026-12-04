@@ -22,6 +22,11 @@ MAX_VOLUME = 1e6  # litres or gallons: far above any aquarium or pond, low enoug
 MAX_VALUE = 1e5  # a reading in ppm, °dH or µS: TDS of seawater is ~35 000
 MAX_DIM = 10000  # cm or in
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+
+
+def _ro(title: str) -> ToolAnnotations:
+    """READ_ONLY with the tool's title: directories (Claude's) read annotations.title."""
+    return READ_ONLY.model_copy(update={"title": title})
 DISCLAIMER = ("Calculations are estimates for guidance. Products and test kits vary: follow the label, dose in steps "
               "and test before adding more. You are responsible for your livestock.")
 VolumeUnit = Literal["L", "US gal", "UK gal"]
@@ -60,7 +65,7 @@ class TankVolume(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Aquarium volume from dimensions", annotations=READ_ONLY)
+@server.tool(title="Aquarium volume from dimensions", annotations=_ro("Aquarium volume from dimensions"))
 def calculate_aquarium_volume(
     shape: Literal["rectangular", "cylinder"] = Field("rectangular", description="Box tank or round (cylinder) tank"),
     length: float | None = Field(None, gt=0, le=MAX_DIM, allow_inf_nan=False, description="Inside length (box)"),
@@ -113,7 +118,7 @@ class FreeAmmonia(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Free (toxic) ammonia from a total ammonia test", annotations=READ_ONLY)
+@server.tool(title="Free (toxic) ammonia from a total ammonia test", annotations=_ro("Free (toxic) ammonia from a total ammonia test"))
 def calculate_free_ammonia(
     total_ammonia: float = Field(ge=0, le=1000, allow_inf_nan=False,
                                  description="Total ammonia reading from the test kit (NH3/NH4+), usually ppm (mg/L)"),
@@ -188,7 +193,7 @@ def _ppt(value: float, unit: str, t: float, what: str) -> float:
     return c.salinity_from_sg(value, t)
 
 
-@server.tool(title="Salinity ppt ↔ specific gravity, and salt to mix", annotations=READ_ONLY)
+@server.tool(title="Salinity ppt ↔ specific gravity, and salt to mix", annotations=_ro("Salinity ppt ↔ specific gravity, and salt to mix"))
 def convert_salinity_and_mix_salt(
     salinity: float = Field(ge=0, le=50, allow_inf_nan=False,
                             description="Salinity to convert, or the target: ppt (35) or specific gravity (1.025)"),
@@ -261,7 +266,7 @@ def _mirror(fn, current, new, target):
     return fn(current, new, target) if current >= target else fn(-current, -new, -target)
 
 
-@server.tool(title="Water change size for nitrate, GH, KH or TDS", annotations=READ_ONLY)
+@server.tool(title="Water change size for nitrate, GH, KH or TDS", annotations=_ro("Water change size for nitrate, GH, KH or TDS"))
 def plan_aquarium_water_change(
     current: float = Field(ge=0, le=MAX_VALUE, allow_inf_nan=False,
                            description="Tank's reading now: nitrate or ammonia ppm, GH/KH, TDS, phosphate…"),
@@ -353,7 +358,7 @@ class DoseResult(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Grams of fertilizer or KH/GH salt for a target", annotations=READ_ONLY)
+@server.tool(title="Grams of fertilizer or KH/GH salt for a target", annotations=_ro("Grams of fertilizer or KH/GH salt for a target"))
 def dose_aquarium_fertilizer(
     product: Product = Field(description="Dry salt: kno3 (potassium nitrate), kh2po4 (monopotassium phosphate), "
                                          "k2so4 (potassium sulfate), mgso4 (Epsom salt for Mg), caso4 (gypsum), "
